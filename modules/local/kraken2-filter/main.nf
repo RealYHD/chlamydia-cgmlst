@@ -1,60 +1,42 @@
 // Copyright (c) 2026, Murphy Gargantua
-// Custom process: Kraken2 host-read removal + Chlamydiales enrichment.
+// Custom process: extract Chlamydiales reads from Kraken2-classified reads.
 // Follows the Lodhia et al. (Nature Communications, 2026) methods:
-//   "Quality Control and de novo genome assembly" section of Lodhia et al.
-//     - FastQC v0.11.5 + Trimmomatic v0.38 for QC/trimming
-//     - Kraken v2.1.3 with the standard 16 Gb database
-//     - Chlamydiales reads (taxon ID: 204428) extracted with
-//       extract_kraken_reads.py (Kraken Tools v1.2) using "--include-children"
-//     - SPAdes v3.14 for de novo assembly; Pilon v1.23 for polishing
-//     - Assembly QC: 90-110% of expected genome size (NC_000117.1, 1,042,519 bp)
+//   "Chlamydiales reads (taxon ID: 204428) extracted with
+//    extract_kraken_reads.py (Kraken Tools v1.2) using '--include-children'"
 //
-// This process replaces the nf-core kraken2 module because that module only
-// separates classified/unclassified reads; here we need to keep only the
-// Chlamydiales subset of classified reads (taxon ID 204428, including all
-// child taxa via --include-children semantics).
+// This process is the extraction step only; classification happens in
+// modules/local/kraken2-classify.
 
 process KRAKEN2_FILTER {
     tag "$meta.id"
     label 'process_high'
 
     input:
-    tuple val(meta), path(reads)
-    path kraken_db
+    tuple val(meta), path(classified_reads)
+    path report
 
     output:
     tuple val(meta), path("*.chlamydiales.fastq.gz"), emit: chlamydiales_reads
-    tuple val(meta), path("*_report.txt"), emit: report
 
     when:
     task.ext.when == null || task.ext.when
 
     script:
     def prefix = "${meta.id}"
-    def db_dir = kraken_db.parent
-    def paired_arg = meta.single_end == false ? "--paired" : ""
-    def classified_out = meta.single_end ? "${prefix}.classified.fastq.gz" : "${prefix}.classified#.fastq.gz"
+    def taxid = "204428"
+    def is_paired = ${meta.single_end == false ? 'true' : 'false'}
+    def classified_r1 = "${prefix}.classified_1.fastq.gz"
+    def classified_r2 = "${prefix}.classified_2.fastq.gz"
+    def classified_r = "${prefix}.classified.fastq.gz"
 
     """
-    # Classify reads with Kraken2 (single-end or paired-end).
-    # --classified-out and --unclassified-out write the classified/unclassified
-    # reads to separate files so they can be filtered downstream.
-    kraken2 \\
-        --db ${db_dir} \\
-        --threads $task.cpus \\
-        --report ${prefix}_kraken2_report.txt \\
-        --classified-out ${classified_out} \\
-        --unclassified-out ${prefix}.unclassified#.fastq.gz \\
-        ${paired_arg} \\
-
     # Extract Chlamydiales reads (taxon ID 204428), including all child taxa
     # (--include-children semantics as used by Lodhia et al.).
     python - <<'PYEOF'
         import gzip, sys, os
 
-        taxid = "204428"
-        report = "${db_dir}/${prefix}_kraken2_report.txt"
-        classified = "${prefix}.classified.fastq.gz"
+        taxid = "${taxid}"
+        report = "${report}"
         out = "${prefix}_chlamydiales.fastq.gz"
 
         kept = set()
@@ -83,16 +65,16 @@ process KRAKEN2_FILTER {
             return records
 
         # Handle paired-end (classified_1, classified_2) or single-end (classified)
-        if meta.single_end == false {
-            r1 = extract("${prefix}.classified_1.fastq.gz")
-            r2 = extract("${prefix}.classified_2.fastq.gz")
+        if ${is_paired}:
+            r1 = extract("${classified_r1}")
+            r2 = extract("${classified_r2}")
             with gzip.open(out, 'wt') as fout:
                 for i in range(len(r1)):
                     if i < len(r2):
                         for line in r1[i] + r2[i]:
                             fout.write(line)
-        } else {
-            records = extract(classified)
+        else:
+            records = extract("${classified_r}")
             with gzip.open(out, 'wt') as fout:
                 for rec in records:
                     for line in rec:
@@ -106,7 +88,6 @@ process KRAKEN2_FILTER {
     def prefix = "${meta.id}"
 
     """
-    touch ${prefix}_kraken2_report.txt
     touch ${prefix}.chlamydiales.fastq.gz
     """
 }

@@ -7,7 +7,8 @@
 // Pipeline stages (per isolate):
 //   1. FastQC          - raw read QC (nf-core fastqc)
 //   2. Trimmomatic     - adapter/quality trimming (nf-core trimmomatic)
-//   3. Kraken2         - host-read removal / Chlamydiales enrichment (custom filter on nf-core kraken2 output)
+//   3. Kraken2         - host-read removal / Chlamydiales enrichment (custom
+//                       split into classify + filter processes)
 //   4. SPAdes          - de novo assembly (local, simplified interface)
 //   5. Pilon           - reference-guided polishing (local, simplified interface)
 //   6. chewBBACA       - cgMLST allele calling against the C. trachomatis schema (custom)
@@ -52,6 +53,7 @@ include { FASTQC } from './modules/local/fastqc/main.nf'
 include { TRIMMOMATIC } from './modules/nfcore/trimmomatic/main.nf'
 
 // --- Local custom processes ---
+include { KRAKEN2_CLASSIFY } from './modules/local/kraken2-classify/main.nf'
 include { KRAKEN2_FILTER } from './modules/local/kraken2-filter/main.nf'
 include { SPADES } from './modules/local/spades/main.nf'
 include { PILON } from './modules/local/pilon/main.nf'
@@ -104,7 +106,10 @@ workflow {
     // Keep only Chlamydiales (taxon ID 204428) reads for downstream analysis,
     // including all child taxa (--include-children semantics).
     if (params.do_kraken) {
-        KRAKEN2_FILTER( trimmomatic_out.trimmed_reads, db_path )
+        KRAKEN2_CLASSIFY( trimmomatic_out.trimmed_reads, db_path )
+            .set { kraken2_classify_out }
+
+        KRAKEN2_FILTER( kraken2_classify_out.classified_reads, kraken2_classify_out.report )
             .set { kraken2_out }
     } else {
         kraken2_out = trimmomatic_out.trimmed_reads
