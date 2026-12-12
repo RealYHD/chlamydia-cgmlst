@@ -42,6 +42,16 @@ assembly is only used when explicit reference-guided polishing is requested.
 - A Kraken2 database directory (`--kraken2_db`)
 - The *C. trachomatis* cgMLST schema in chewBBACA format (`--schema_dir`)
 
+### Continuous integration
+
+Two GitHub Actions workflows run on push and PR:
+
+- `test.yml` — full stub end-to-end run with reduced resources (`ci.config`)
+- `lint.yml` — syntax/DAG validation via a stub run
+
+`ci.config` overrides the per-process resource limits in `nextflow.config` to
+fit within GitHub-hosted runner constraints (2 CPUs, ~7 GB RAM).
+
 ### Quick run
 
 ```bash

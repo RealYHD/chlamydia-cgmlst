@@ -22,6 +22,7 @@ jobs:
         run: |
           nextflow run main.nf \
             -c nextflow.config \
+            -c ci.config \
             --samples_tsv test_data/samples.tsv \
             --metadata_tsv test_data/metadata.tsv \
             --kraken2_db test_data/dummy_kraken_db \
