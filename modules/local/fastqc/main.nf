@@ -16,8 +16,8 @@ process FASTQC {
     tuple val(meta), path(reads)
 
     output:
-    tuple val(meta), path("*.html"), emit: html
-    tuple val(meta), path("*.zip"), emit: zip
+    tuple val(meta), path("${meta.id}/*.html"), emit: html
+    tuple val(meta), path("${meta.id}/*.zip"), emit: zip
 
     script:
     def prefix = "${meta.id}"
@@ -34,7 +34,8 @@ process FASTQC {
     def prefix = "${meta.id}"
 
     """
-    touch ${prefix}.html
-    touch ${prefix}.zip
+    mkdir -p ${prefix}
+    touch ${prefix}/${prefix}.html
+    touch ${prefix}/${prefix}.zip
     """
 }
