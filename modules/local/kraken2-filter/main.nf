@@ -18,7 +18,7 @@ process KRAKEN2_FILTER {
     tag "$meta.id"
     label 'process_high'
 
-    container 'staphb/kraken2:2.1.3'
+    conda "bioconda::kraken2=2.1.3 bioconda::kraken-tools=1.2"
 
     input:
     tuple val(meta), path(reads)
