@@ -19,7 +19,9 @@ process TRIMMOMATIC {
     tuple val(meta), path("*_trim.log")                , emit: trim_log
     tuple val(meta), path("*_out.log")                 , emit: out_log
     tuple val(meta), path("*.summary")                 , emit: summary
-    tuple val("${task.process}"), val('trimmomatic'), eval("trimmomatic -version"), topic: versions, emit: versions_trimmomatic
+    // Fixed version string: `eval()` requires trimmomatic on PATH, which is not
+    // guaranteed in CI stub runs without a container (runner has no trimmomatic).
+    tuple(val("${task.process}"), val('trimmomatic'), val('0.39'), topic: versions, emit: versions_trimmomatic)
 
     when:
     task.ext.when == null || task.ext.when

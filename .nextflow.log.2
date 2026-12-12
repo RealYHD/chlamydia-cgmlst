@@ -1,0 +1,66 @@
+Dec-11 21:25:12.955 [main] DEBUG nextflow.cli.Launcher - $> nextflow run main.nf --help
+Dec-11 21:25:13.042 [main] DEBUG nextflow.cli.CmdRun - N E X T F L O W  ~  version 26.10.5
+Dec-11 21:25:13.069 [main] DEBUG nextflow.plugin.PluginsFacade - Setting up plugin manager > mode=prod; embedded=false; plugins-dir=/home/hermes-agent/.nextflow/plugins; core-plugins: nf-agent-pi@0.6.0,nf-agent@0.2.0,nf-amazon@3.12.1,nf-azure@1.24.3,nf-cloudcache@0.6.2,nf-codecommit@0.6.1,nf-console@1.3.1,nf-google@1.29.1,nf-k8s@1.6.2,nf-seqera@0.26.2,nf-tower@1.32.2,nf-wave@1.22.5
+Dec-11 21:25:13.095 [main] INFO  o.pf4j.DefaultPluginStatusProvider - Enabled plugins: []
+Dec-11 21:25:13.096 [main] INFO  o.pf4j.DefaultPluginStatusProvider - Disabled plugins: []
+Dec-11 21:25:13.099 [main] INFO  org.pf4j.DefaultPluginManager - PF4J version 3.14.1 in 'deployment' mode
+Dec-11 21:25:13.118 [main] DEBUG nextflow.util.RetryConfig - Missing nextflow session - using default retry config
+Dec-11 21:25:13.278 [main] DEBUG nextflow.plugin.PluginUpdater - Using plugin repository: HttpPluginRepository [registry]; url=https://registry.nextflow.io/api
+Dec-11 21:25:13.284 [main] INFO  org.pf4j.AbstractPluginManager - No plugins
+Dec-11 21:25:13.306 [main] DEBUG nextflow.config.ConfigCmdAdapter - Found config local: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/nextflow.config
+Dec-11 21:25:13.308 [main] DEBUG nextflow.config.ConfigCmdAdapter - Parsing config file: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/nextflow.config
+Dec-11 21:25:13.311 [main] DEBUG nextflow.config.ConfigParserFactory - Using config parser v2
+Dec-11 21:25:13.319 [main] DEBUG nextflow.config.ConfigBuilder - Applying config profile: `standard`
+Dec-11 21:25:13.697 [main] DEBUG nextflow.plugin.PluginsFacade - Plugins default=[]
+Dec-11 21:25:13.697 [main] DEBUG nextflow.plugin.PluginsFacade - Plugins resolved requirement=[]
+Dec-11 21:25:13.715 [main] DEBUG n.secret.LocalSecretsProvider - Secrets store: /home/hermes-agent/.nextflow/secrets/store.json
+Dec-11 21:25:13.718 [main] DEBUG nextflow.secret.SecretsLoader - Discovered secrets providers: [LocalSecretsProvider] - activable => LocalSecretsProvider
+Dec-11 21:25:13.733 [main] DEBUG nextflow.cli.CmdRun - Launching `main.nf` [adoring_mendel] - revision: 2a70600b1e
+Dec-11 21:25:13.833 [main] DEBUG nextflow.Session - Session UUID: 35e5c864-f903-4b73-aca7-8cfb31d2189b
+Dec-11 21:25:13.834 [main] DEBUG nextflow.Session - Run name: adoring_mendel
+Dec-11 21:25:13.834 [main] DEBUG nextflow.Session - Executor pool size: 8
+Dec-11 21:25:13.845 [main] DEBUG nextflow.file.FilePorter - File porter settings maxRetries=3; maxTransfers=50; pollTimeout=null
+Dec-11 21:25:13.851 [main] DEBUG nextflow.util.ThreadPoolBuilder - Creating thread pool 'FileTransfer' minSize=10; maxSize=24; workQueue=LinkedBlockingQueue[-1]; allowCoreThreadTimeout=false
+Dec-11 21:25:13.872 [main] DEBUG nextflow.cli.CmdRun - 
+  Version: 26.10.5 build 14654
+  Created: 02-11-2026 17:37 UTC (11:37 CDT)
+  System: Linux 6.12.101+deb13-amd64
+  Runtime: Groovy 4.0.33 on OpenJDK 64-Bit Server VM 21.0.11+10-1-deb13u2-Debian
+  Encoding: UTF-8 (UTF-8)
+  Process: 1127005@Gargantua [127.0.1.1]
+  CPUs: 8 - Mem: 31.3 GB (5.7 GB) - Swap: 31.9 GB (28.3 GB)
+Dec-11 21:25:13.885 [main] DEBUG nextflow.cache.CacheFactory - Using Nextflow cache factory: nextflow.cache.DefaultCacheFactory
+Dec-11 21:25:13.898 [main] DEBUG nextflow.util.CustomThreadPool - Creating default thread pool > poolSize: 9; maxThreads: 1000
+Dec-11 21:25:13.964 [main] DEBUG nextflow.Session - Work-dir: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/work [ext2/ext3]
+Dec-11 21:25:13.965 [main] DEBUG nextflow.Session - Script base path does not exist or is not a directory: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/bin
+Dec-11 21:25:13.982 [main] DEBUG nextflow.executor.ExecutorFactory - Extension executors providers=[K8sExecutor]
+Dec-11 21:25:14.002 [main] DEBUG nextflow.Session - Observer factory (v2): LinObserverFactory
+Dec-11 21:25:14.004 [main] DEBUG nextflow.Session - Observer factory (v2): DefaultObserverFactory
+Dec-11 21:25:14.032 [main] DEBUG nextflow.Session - Session start
+Dec-11 21:25:14.036 [main] DEBUG nextflow.script.ScriptLoaderFactory - Using script parser v2
+Dec-11 21:25:14.896 [main] DEBUG nextflow.script.ScriptRunner - > Launching execution
+Dec-11 21:25:15.111 [main] DEBUG nextflow.script.ScriptRunner - Parsed script files:
+  _nf_script_cd83ffd4f57645d3: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/modules/local/pilon/main.nf
+  _nf_script_a9434d479165af4c: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/modules/local/spades/main.nf
+  _nf_script_c3c5c070b6b57e86: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/modules/local/reportree/main.nf
+  _nf_script_525a379832053658: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/modules/local/fastqc/main.nf
+  _nf_script_274fb72f6b7d5ad7: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/modules/nfcore/trimmomatic/main.nf
+  _nf_script_ec8c6a56d7715eb3: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/modules/local/kraken2-filter/main.nf
+  _nf_script_4bb143e299eae7fb: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/modules/local/chewbbaca-allelecall/main.nf
+  Main: /home/hermes-agent/.hermes/cache/scratch/chlamydia_cgmlst/main.nf
+Dec-11 21:25:15.112 [main] DEBUG nextflow.Session - Session aborted -- Cause: Parameter `help` was specified on the command line or params file but is not declared in the script or config
+Dec-11 21:25:15.131 [main] DEBUG n.trace.WorkflowStatsObserver - Workflow completed > WorkflowStats[succeededCount=0; failedCount=0; ignoredCount=0; cachedCount=0; pendingCount=0; submittedCount=0; runningCount=0; retriesCount=0; abortedCount=0; succeedDuration=0ms; failedDuration=0ms; cachedDuration=0ms;loadCpus=0; loadMemory=0; peakRunning=0; peakCpus=0; peakMemory=0; ]
+Dec-11 21:25:15.244 [main] ERROR nextflow.cli.Launcher - Parameter `help` was specified on the command line or params file but is not declared in the script or config
+nextflow.exception.ScriptRuntimeException: Parameter `help` was specified on the command line or params file but is not declared in the script or config
+	at nextflow.script.ParamsHelper.resolveParams(ParamsHelper.groovy:70)
+	at nextflow.script.ParamsDsl.apply(ParamsDsl.groovy:53)
+	at nextflow.script.ParamsDef.apply(ParamsDef.groovy:41)
+	at nextflow.script.BaseScript.run0(BaseScript.groovy:342)
+	at nextflow.script.BaseScript.run(BaseScript.groovy:357)
+	at nextflow.script.parser.v2.ScriptLoaderV2.runScript(ScriptLoaderV2.groovy:99)
+	at nextflow.script.parser.v2.ScriptLoaderV2.runScript(ScriptLoaderV2.groovy)
+	at nextflow.script.ScriptRunner.run(ScriptRunner.groovy:239)
+	at nextflow.script.ScriptRunner.execute(ScriptRunner.groovy:129)
+	at nextflow.cli.CmdRun.run(CmdRun.groovy:449)
+	at nextflow.cli.Launcher.run(Launcher.groovy:535)
+	at nextflow.cli.Launcher.main(Launcher.groovy:641)
