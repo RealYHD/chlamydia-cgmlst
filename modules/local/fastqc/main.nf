@@ -23,6 +23,7 @@ process FASTQC {
     def prefix = "${meta.id}"
 
     """
+    mkdir -p ${prefix}
     fastqc \\
         --threads $task.cpus \\
         ${reads[0]} ${reads[1]} \\
