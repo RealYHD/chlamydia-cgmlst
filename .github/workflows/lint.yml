@@ -18,6 +18,13 @@ jobs:
         with:
           version: 26.10.5
 
-      - name: Lint main.nf
+      - name: Lint main.nf (stub run = syntax + DAG validation)
         run: |
-          nextflow run main.nf --help
+          nextflow run main.nf \
+            -c nextflow.config \
+            --samples_tsv test_data/samples.tsv \
+            --metadata_tsv test_data/metadata.tsv \
+            --kraken2_db test_data/dummy_kraken_db \
+            --schema_dir test_data/dummy_schema \
+            --ref_fasta test_data/dummy_ref.fa.gz \
+            -stub
