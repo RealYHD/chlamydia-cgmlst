@@ -1,0 +1,24 @@
+# Nextflow
+.nextflow/
+work/
+output/
+*.log
+
+# Conda environments
+.conda/
+envs/
+
+# Python
+__pycache__/
+*.egg-info/
+*.egg
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

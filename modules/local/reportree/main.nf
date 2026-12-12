@@ -1,0 +1,70 @@
+// Custom process: ReporTree single-linkage hierarchical clustering of cgMLST
+// allele matrices (ReporTree v2.5.4 as in Lodhia et al., 2026; latest upstream
+// release is v2.7.2).
+//
+// chewBBACA allele matrices carry reason codes for missing loci; ReporTree
+// requires 0 in place of those codes, so ExtractCgMLST -t 0 is run first.
+// The clustering output (metadata_w_partitions.tsv, partitions.tsv, dendrogram)
+// is then used to assign the Lodhia et al. genogroup nomenclature.
+
+process REPORTREE {
+    tag "$meta.id"
+    label 'process_medium'
+
+    conda "bioconda::reportree=2.5.4 python=3.8 numpy pandas scipy ete3"
+
+    input:
+    tuple val(meta), path(alleles_tsv)
+    path metadata_tsv
+    val analysis                // 'HC' or 'GT'
+    val thresholds              // e.g. 'single-475,single-75,single-25'
+
+    output:
+    tuple val(meta), path("*_metadata_w_partitions.tsv"), emit: metadata
+    tuple val(meta), path("*_partitions.tsv"), emit: partitions
+    tuple val(meta), path("*.nwk"), emit: dendrogram
+    tuple val("${task.process}"), val('reportree'), eval('reportree --version 2>&1 | head -1'), topic: versions, emit: versions_reportree
+
+    when:
+    task.ext.when == null || task.ext.when
+
+    script:
+    def prefix = "${meta.id}"
+    def analysis_arg = analysis == 'GT' ? '--analysis GT' : '--analysis HC'
+    def thresholds_arg = thresholds ? "--HC-threshold ${thresholds}" : ""
+
+    """
+    # chewBBACA allele matrices from AlleleCall carry reason codes for missing loci.
+    # ReporTree requires 0 in place of those codes.
+    chewie ExtractCgMLST \\
+        -i ${alleles_tsv} \\
+        -o chewbbaca_0 \\
+        --t 0
+
+    reportree.py \\
+        -a chewbbaca_0/cgMLST0.tsv \\
+        -m ${metadata_tsv} \\
+        -out ${prefix}_reporree \\
+        --loci-called 0.95 \\
+        ${analysis_arg} \\
+        ${thresholds_arg} \\
+        --columns_summary_report "lineage,country,anatomical_site" \\
+        --metadata2report lineage
+
+    mv ${prefix}_reporree/metadata_w_partitions.tsv ${prefix}_metadata_w_partitions.tsv
+    mv ${prefix}_reporree/partitions.tsv ${prefix}_partitions.tsv
+    mv ${prefix}_reporree/dendrogram_HClustering.nwk ${prefix}_dendrogram.nwk 2>/dev/null || \\
+        mv ${prefix}_reporree/*.nwk ${prefix}_dendrogram.nwk 2>/dev/null || true
+    """
+
+    stub:
+    def prefix = "${meta.id}"
+    def analysis_arg = analysis == 'GT' ? '--analysis GT' : '--analysis HC'
+    def thresholds_arg = thresholds ? "--HC-threshold ${thresholds}" : ""
+
+    """
+    touch ${prefix}_metadata_w_partitions.tsv
+    touch ${prefix}_partitions.tsv
+    touch ${prefix}_dendrogram.nwk
+    """
+}
