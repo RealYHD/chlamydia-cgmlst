@@ -66,19 +66,19 @@ workflow {
             "Expect a tab-separated file with columns: sample_id, read1, read2")
     }
 
-    // ---- Resolve paths to absolute (Nextflow 26.04+ explicit-arg rule) ------
-    def samples_file = new File(params.samples_tsv).getCanonicalPath()
-    def metadata_file = params.metadata_tsv ? new File(params.metadata_tsv).getCanonicalPath() : null
-    def schema_path  = params.schema_dir ? new File(params.schema_dir).getCanonicalPath() : null
-    def ref_path     = params.ref_fasta ? new File(params.ref_fasta).getCanonicalPath() : null
+    // ---- Resolve input paths (S3-capable via Nextflow's `file()`) -----------
+    def samples_file = file(params.samples_tsv)
+    def metadata_file = params.metadata_tsv ? file(params.metadata_tsv) : null
+    def schema_path  = params.schema_dir ? file(params.schema_dir) : null
+    def ref_path     = params.ref_fasta ? file(params.ref_fasta) : null
     // Kraken2 database path: required when do_kraken is true; a placeholder is
     // passed otherwise so that process validation succeeds even if the step is skipped.
-    def db_path = params.kraken2_db ? new File(params.kraken2_db).getCanonicalPath() : ''
+    def db_path = params.kraken2_db ? file(params.kraken2_db) : ''
     def out_path     = new File(params.out_dir).getCanonicalPath()
 
     // ---- Sample tuples channel ---------------------------------------------
     // Each row of samples_tsv becomes [meta, [read1, read2]] where meta = [id, single_end].
-    def samples_list = new File(samples_file).text.split('\n').findAll { !it.startsWith('sample_id') }
+    def samples_list = samples_file.text.split('\n').findAll { !it.startsWith('sample_id') }
     Channel.fromList(samples_list)
         .map { line ->
             def fields = line.split('\t')
@@ -112,7 +112,8 @@ workflow {
 
     // ---- 3. SPAdes de novo assembly -----------------------------------------
     if (params.do_assembly) {
-        SPADES( kraken2_out.chlamydiales_reads )
+        def spades_input = params.do_kraken ? kraken2_out.chlamydiales_reads : trimmomatic_out.trimmed_reads
+        SPADES( spades_input )
             .set { spades_out }
     } else {
         spades_out = Channel.empty()
