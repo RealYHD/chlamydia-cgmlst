@@ -63,10 +63,17 @@ process REPORTREE {
         --columns_summary_report "lineage,country,anatomical_site" \\
         --metadata2report lineage
 
-    mv ${prefix}_reporree/metadata_w_partitions.tsv ${prefix}_metadata_w_partitions.tsv
-    mv ${prefix}_reporree/partitions.tsv ${prefix}_partitions.tsv
-    mv ${prefix}_reporree/dendrogram_HClustering.nwk ${prefix}_dendrogram.nwk 2>/dev/null || \\
-        mv ${prefix}_reporree/*.nwk ${prefix}_dendrogram.nwk 2>/dev/null || true
+    if [ -d "${prefix}_reporree" ]; then
+        mv ${prefix}_reporree/metadata_w_partitions.tsv ${prefix}_metadata_w_partitions.tsv
+        mv ${prefix}_reporree/partitions.tsv ${prefix}_partitions.tsv
+        mv ${prefix}_reporree/dendrogram_HClustering.nwk ${prefix}_dendrogram.nwk 2>/dev/null || \\
+            mv ${prefix}_reporree/*.nwk ${prefix}_dendrogram.nwk 2>/dev/null || true
+    else
+        mv ${prefix}_reporree_metadata_w_partitions.tsv ${prefix}_metadata_w_partitions.tsv
+        mv ${prefix}_reporree_partitions.tsv ${prefix}_partitions.tsv
+        mv ${prefix}_reporree_single_HC.nwk ${prefix}_dendrogram.nwk 2>/dev/null || \\
+            mv ${prefix}_reporree_*.nwk ${prefix}_dendrogram.nwk 2>/dev/null || true
+    fi
     """
 
     stub:
