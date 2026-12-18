@@ -58,6 +58,11 @@ process KRAKEN2_CLASSIFY {
         [ -f ${prefix}.unclassified_1.fastq.gz ] || echo -n | gzip > ${prefix}.unclassified_1.fastq.gz
         [ -f ${prefix}.unclassified_2.fastq.gz ] || echo -n | gzip > ${prefix}.unclassified_2.fastq.gz
     fi
+
+    # Kraken2 may also omit the per-read output file and report when no reads
+    # are processed. Touch them so the Nextflow outputs are always satisfied.
+    [ -f ${prefix}_kraken2_output.txt ] || touch ${prefix}_kraken2_output.txt
+    [ -f ${prefix}_kraken2_report.txt ] || touch ${prefix}_kraken2_report.txt
     """
 
     stub:
