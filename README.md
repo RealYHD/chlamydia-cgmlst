@@ -157,10 +157,51 @@ GrapeTree MSTreeV2 clustering as described in the paper.
 | `--do_reportree` | Run ReporTree clustering | `true` |
 | `--reportree_analysis` | Clustering method: `HC` (single-linkage) or `GT` (GrapeTree MSTreeV2) | `HC` |
 | `--reportree_thresholds` | Nomenclature thresholds | `single-475,single-75,single-25` |
+| `--background_alleles` | Pre-computed chewBBACA `results_alleles.tsv` matrix for background isolates | `''` (disabled) |
+| `--background_metadata` | Metadata table for the background isolates | `''` (disabled) |
+| `--background_min_loci_called` | Minimum fraction of loci called for a background isolate to be retained | `0.95` |
 
 **Note:** ReporTree requires the cgMLST allele matrix, so `--do_reportree true`
 requires `--do_allele_call true`. The two options are coupled in this way because
 the pipeline passes the allele output channel directly to ReporTree.
+
+### Background dataset for ReporTree
+
+By default, ReporTree clusters only the isolates provided in `--samples_tsv`. This is
+useful for outbreak investigations, but for surveillance it is often more informative
+to place new isolates in the context of an existing strain panel (e.g. the 1,230-genome
+reference set from Lodhia et al.).
+
+The pipeline can merge newly called allele profiles with a pre-computed background
+matrix before running ReporTree:
+
+```bash
+nextflow run main.nf -c nextflow.config \\
+  --samples_tsv samples.tsv \\
+  --metadata_tsv metadata.tsv \\
+  --schema_dir /path/to/cgmlst_schema/ \\
+  --kraken2_db /path/to/kraken2_db/ \\
+  --background_alleles background/results_alleles.tsv \\
+  --background_metadata background/metadata.tsv \\
+  --out_dir output/
+```
+
+Requirements for the background files:
+
+- `background_alleles` must be a chewBBACA `results_alleles.tsv` file with the same
+  locus naming convention as the schema used for the new isolates (e.g. `CT_001`,
+  `CT_002_gatC`, ...).
+- `background_metadata` must be a tab-separated metadata table with a `sample_id`
+  column; additional columns such as `lineage`, `country`, and `anatomical_site` are
+  passed through to ReporTree. If a background isolate has no metadata row, the pipeline
+  creates a minimal row with `unknown` values.
+- Any loci missing from the background matrix are filled with `0` (treated as missing
+  by ReporTree), and background isolates below `--background_min_loci_called` are
+  filtered out.
+
+When a background dataset is provided, ReporTree is run once on the combined matrix
+(`new isolates + background`) and produces a single set of clustering outputs with
+prefix `combined_`.
 
 ### Sample table format
 

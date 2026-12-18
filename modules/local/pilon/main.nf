@@ -8,7 +8,7 @@ process PILON {
     tag "$meta.id"
     label 'process_medium'
 
-    conda "bioconda::pilon=1.23 bioconda::bwa=0.7.17 bioconda::samtools=1.9"
+    conda "/opt/conda/envs/pilon-env"
 
     input:
     tuple val(meta), path(contigs_fasta)

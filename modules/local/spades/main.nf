@@ -8,7 +8,7 @@ process SPADES {
     tag "$meta.id"
     label 'process_high'
 
-    conda "bioconda::spades=3.14.0 bioconda::pilon=1.23"
+    conda "/opt/conda/envs/spades-env"
 
     input:
     tuple val(meta), path(reads)

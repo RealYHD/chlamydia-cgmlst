@@ -3,20 +3,20 @@
 // Follows the Lodhia et al. (Nature Communications, 2026) methods:
 //   "Chlamydiales reads (taxon ID: 204428) extracted with
 //    extract_kraken_reads.py (Kraken Tools v1.2) using '--include-children'"
-//
-// This process is the extraction step only; classification happens in
-// modules/local/kraken2-classify.
 
 process KRAKEN2_FILTER {
     tag "$meta.id"
     label 'process_high'
 
+    conda "/opt/conda/envs/kraken-env"
+
     input:
     tuple val(meta), path(classified_reads)
+    path kraken_output
     path report
 
     output:
-    tuple val(meta), path("*.chlamydiales.fastq.gz"), emit: chlamydiales_reads
+    tuple val(meta), path("*.chlamydiales*.fastq.gz"), emit: chlamydiales_reads
 
     when:
     task.ext.when == null || task.ext.when
@@ -24,64 +24,53 @@ process KRAKEN2_FILTER {
     script:
     def prefix = "${meta.id}"
     def taxid = "204428"
-    def is_paired = ${meta.single_end == false ? 'true' : 'false'}
-    def classified_r1 = "${prefix}.classified_1.fastq.gz"
-    def classified_r2 = "${prefix}.classified_2.fastq.gz"
-    def classified_r = "${prefix}.classified.fastq.gz"
+    def is_paired = meta.single_end == false ? 'true' : 'false'
+    def r1 = classified_reads instanceof List ? classified_reads[0] : classified_reads
+    def r2 = classified_reads instanceof List ? classified_reads[1] : ""
+    def out1_gz = "${prefix}.chlamydiales_1.fastq.gz"
+    def out2_gz = "${prefix}.chlamydiales_2.fastq.gz"
+    def out_single_gz = "${prefix}.chlamydiales.fastq.gz"
+    def out1_raw = out1_gz.replaceAll(/\.gz$/, '')
+    def out2_raw = out2_gz.replaceAll(/\.gz$/, '')
+    def out_single_raw = out_single_gz.replaceAll(/\.gz$/, '')
 
     """
+    # Kraken2 --classified-out may write plain FASTQ even when the filename ends
+    # in .gz. Ensure the inputs are actually gzip-compressed before passing them
+    # to extract_kraken_reads.py.
+    for f in ${r1} ${r2}; do
+        [ -z "\$f" ] && continue
+        if ! file -b "\$f" | grep -q gzip; then
+            mv "\$f" "\${f%.gz}.tmp.fastq"
+            gzip -f "\${f%.gz}.tmp.fastq"
+            mv "\${f%.gz}.tmp.fastq.gz" "\$f"
+        fi
+    done
+
     # Extract Chlamydiales reads (taxon ID 204428), including all child taxa
     # (--include-children semantics as used by Lodhia et al.).
-    python - <<'PYEOF'
-        import gzip, sys, os
-
-        taxid = "${taxid}"
-        report = "${report}"
-        out = "${prefix}_chlamydiales.fastq.gz"
-
-        kept = set()
-        if os.path.exists(report):
-            with gzip.open(report, 'rt') as fh:
-                for line in fh:
-                    # Match the taxon ID at the start of the report line or
-                    # anywhere in the lineage string (includes child taxa).
-                    fields = line.rstrip().split("\\t")
-                    if fields[0] == taxid or ("\\t" + taxid + "\\" in line):
-                        if len(fields) > 6 and fields[6]:
-                            kept.update(fields[6].split(","))
-
-        def extract(fname):
-            records = []
-            header = None
-            with gzip.open(fname, 'rt') as fin:
-                header = fin.readline()
-                while header:
-                    read_id = header.split()[0].split("/")[0].rstrip("*")
-                    if read_id in kept:
-                        records.append([header])
-                        for _ in range(3):
-                            records[-1].append(fin.readline())
-                    header = fin.readline()
-            return records
-
-        # Handle paired-end (classified_1, classified_2) or single-end (classified)
-        if ${is_paired}:
-            r1 = extract("${classified_r1}")
-            r2 = extract("${classified_r2}")
-            with gzip.open(out, 'wt') as fout:
-                for i in range(len(r1)):
-                    if i < len(r2):
-                        for line in r1[i] + r2[i]:
-                            fout.write(line)
-        else:
-            records = extract("${classified_r}")
-            with gzip.open(out, 'wt') as fout:
-                for rec in records:
-                    for line in rec:
-                        fout.write(line)
-    PYEOF
-
-    mv ${prefix}_chlamydiales.fastq.gz ${prefix}.chlamydiales.fastq.gz
+    if ${is_paired}; then
+        extract_kraken_reads.py \\
+            -k ${kraken_output} \\
+            -s ${r1} -s2 ${r2} \\
+            -t ${taxid} \\
+            -o ${out1_raw} -o2 ${out2_raw} \\
+            -r ${report} \\
+            --include-children \\
+            --fastq-output
+        gzip -f ${out1_raw}
+        gzip -f ${out2_raw}
+    else
+        extract_kraken_reads.py \\
+            -k ${kraken_output} \\
+            -s ${r1} \\
+            -t ${taxid} \\
+            -o ${out_single_raw} \\
+            -r ${report} \\
+            --include-children \\
+            --fastq-output
+        gzip -f ${out_single_raw}
+    fi
     """
 
     stub:

@@ -7,7 +7,7 @@ process CHEWBBACA_ALLELECALL {
     tag "$meta.id"
     label 'process_low'
 
-    conda "bioconda::chewbbaca=3.3.10"
+    conda "/opt/conda/envs/chewbbaca-env"
 
     input:
     tuple val(meta), path(contigs_fasta)
@@ -22,11 +22,19 @@ process CHEWBBACA_ALLELECALL {
     def prefix = "${meta.id}"
 
     """
+    # chewBBACA expects plain FASTA; the upstream SPAdes module emits gzipped contigs.
+    mkdir -p input_dir
+    if file -b -L ${contigs_fasta} | grep -q gzip; then
+        gunzip -c ${contigs_fasta} > input_dir/${prefix}.fasta
+    else
+        ln -s ../${contigs_fasta} input_dir/${prefix}.fasta
+    fi
+
     # Run chewBBACA AlleleCall on the polished assemblies against the schema.
     chewie \\
         AlleleCall \\
         --cpu $task.cpus \\
-        --input-files ${contigs_fasta} \\
+        --input-files input_dir \\
         --schema-directory ${schema_dir} \\
         --output-directory results
 

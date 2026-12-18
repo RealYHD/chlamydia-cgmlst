@@ -6,12 +6,16 @@
 // requires 0 in place of those codes, so ExtractCgMLST -t 0 is run first.
 // The clustering output (metadata_w_partitions.tsv, partitions.tsv, dendrogram)
 // is then used to assign the Lodhia et al. genogroup nomenclature.
+//
+// This module is intended to operate on a *combined* allele matrix produced by
+// MERGE_CGMLST_BACKGROUND, i.e. new sample(s) plus an optional pre-computed
+// background dataset.
 
 process REPORTREE {
     tag "$meta.id"
     label 'process_medium'
 
-    conda "bioconda::reportree=2.5.4 python=3.8 numpy pandas scipy ete3"
+    conda "/opt/conda/envs/reportree-env"
 
     input:
     tuple val(meta), path(alleles_tsv)
