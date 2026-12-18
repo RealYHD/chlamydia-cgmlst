@@ -36,18 +36,26 @@ process REPORTREE {
     def prefix = "${meta.id}"
     def analysis_arg = analysis == 'GT' ? '--analysis GT' : '--analysis HC'
     def thresholds_arg = thresholds ? "--HC-threshold ${thresholds}" : ""
+    def reportree_exe = "/workspace/ReporTree/reportree.py"
 
     """
+    set -euo pipefail
+
+    # Resolve absolute paths for input files so ReporTree can find them
+    # regardless of the working directory or where the source code lives.
+    ALLELES=\$(realpath ${alleles_tsv})
+    META=\$(realpath ${metadata_tsv})
+
     # chewBBACA allele matrices from AlleleCall carry reason codes for missing loci.
     # ReporTree requires 0 in place of those codes.
     chewie ExtractCgMLST \\
-        -i ${alleles_tsv} \\
+        -i \${ALLELES} \\
         -o chewbbaca_0 \\
         --t 0
 
-    reportree.py \\
-        -a chewbbaca_0/cgMLST0.tsv \\
-        -m ${metadata_tsv} \\
+    python3 ${reportree_exe} \\
+        -a \$(realpath chewbbaca_0/cgMLST0.tsv) \\
+        -m \${META} \\
         -out ${prefix}_reporree \\
         --loci-called 0.95 \\
         ${analysis_arg} \\
@@ -63,9 +71,6 @@ process REPORTREE {
 
     stub:
     def prefix = "${meta.id}"
-    def analysis_arg = analysis == 'GT' ? '--analysis GT' : '--analysis HC'
-    def thresholds_arg = thresholds ? "--HC-threshold ${thresholds}" : ""
-
     """
     touch ${prefix}_metadata_w_partitions.tsv
     touch ${prefix}_partitions.tsv

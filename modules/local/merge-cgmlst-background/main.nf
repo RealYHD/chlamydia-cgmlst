@@ -30,6 +30,22 @@ process MERGE_CGMLST_BACKGROUND {
     import sys, argparse, os
     import pandas as pd
 
+    def load_metadata(path):
+        # Load a metadata TSV and normalize its first column to 'sample_id'.
+        if not path or os.path.getsize(path) == 0:
+            return None
+        df = pd.read_csv(path, sep='\t', dtype=str)
+        df.dropna(how='all', inplace=True)
+        if df.empty:
+            return None
+        if 'sample_id' not in df.columns:
+            # Use the first column as the sample identifier, as ReporTree does
+            df.rename(columns={df.columns[0]: 'sample_id'}, inplace=True)
+        # Keep only columns of interest and fill any missing optional values
+        keep_cols = ['sample_id', 'lineage', 'country', 'anatomical_site']
+        df = df[[c for c in keep_cols if c in df.columns]]
+        return df
+
     parser = argparse.ArgumentParser()
     parser.add_argument('--new-alleles', nargs='+', required=True)
     parser.add_argument('--background-alleles')
@@ -79,19 +95,12 @@ process MERGE_CGMLST_BACKGROUND {
     combined = combined.drop_duplicates(subset='FILE', keep='first')
     combined.to_csv(args.output_alleles, sep='\t', index=False)
 
-    # Build metadata: start with foreground metadata if provided
+    # Build metadata: start with foreground and background metadata if provided
     meta_frames = []
-    if args.foreground_metadata and os.path.getsize(args.foreground_metadata) > 0:
-        fg_meta = pd.read_csv(args.foreground_metadata, sep='\t', dtype=str)
-        if 'sample_id' not in fg_meta.columns:
-            raise ValueError("Foreground metadata is missing sample_id column")
-        meta_frames.append(fg_meta)
-
-    if args.background_metadata and os.path.getsize(args.background_metadata) > 0:
-        bg_meta = pd.read_csv(args.background_metadata, sep='\t', dtype=str)
-        if 'sample_id' not in bg_meta.columns:
-            raise ValueError("Background metadata is missing sample_id column")
-        meta_frames.append(bg_meta)
+    for path in (args.foreground_metadata, args.background_metadata):
+        meta = load_metadata(path)
+        if meta is not None:
+            meta_frames.append(meta)
 
     if meta_frames:
         metadata = pd.concat(meta_frames, ignore_index=True)
@@ -109,6 +118,11 @@ process MERGE_CGMLST_BACKGROUND {
         for col in ['lineage', 'country', 'anatomical_site']:
             fill[col] = 'unknown'
         metadata = pd.concat([metadata, fill], ignore_index=True)
+
+    # Ensure no NaNs leak through
+    for col in ['lineage', 'country', 'anatomical_site']:
+        if col in metadata.columns:
+            metadata[col] = metadata[col].fillna('unknown')
 
     metadata.to_csv(args.output_metadata, sep='\t', index=False)
     PY
