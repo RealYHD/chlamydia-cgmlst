@@ -49,33 +49,43 @@ process KRAKEN2_FILTER {
 
     # Extract Chlamydiales reads (taxon ID 204428), including all child taxa
     # (--include-children semantics as used by Lodhia et al.).
+    # If there are no classified reads at all (e.g. empty sample), skip
+    # extract_kraken_reads.py and emit empty FASTQ files directly.
     if ${is_paired}; then
-        extract_kraken_reads.py \\
-            -k ${kraken_output} \\
-            -s ${r1} -s2 ${r2} \\
-            -t ${taxid} \\
-            -o ${out1_raw} -o2 ${out2_raw} \\
-            -r ${report} \\
-            --include-children \\
-            --fastq-output
-        # If the input had zero Chlamydiales reads, extract_kraken_reads.py
-        # leaves the output files absent. Create empty gzip placeholders so
-        # downstream processes receive a valid (but empty) FASTQ pair.
-        [ -f ${out1_raw} ] || echo -n | gzip > ${out1_gz}
-        [ -f ${out2_raw} ] || echo -n | gzip > ${out2_gz}
-        [ -f ${out1_raw} ] && gzip -f ${out1_raw}
-        [ -f ${out2_raw} ] && gzip -f ${out2_raw}
+        n_reads_1=\$(zcat -f ${r1} | wc -l)
+        if [ "\$n_reads_1" -eq 0 ]; then
+            echo -n | gzip > ${out1_gz}
+            echo -n | gzip > ${out2_gz}
+        else
+            extract_kraken_reads.py \\
+                -k ${kraken_output} \\
+                -s ${r1} -s2 ${r2} \\
+                -t ${taxid} \\
+                -o ${out1_raw} -o2 ${out2_raw} \\
+                -r ${report} \\
+                --include-children \\
+                --fastq-output
+            [ -f ${out1_raw} ] || echo -n | gzip > ${out1_gz}
+            [ -f ${out2_raw} ] || echo -n | gzip > ${out2_gz}
+            [ -f ${out1_raw} ] && gzip -f ${out1_raw}
+            [ -f ${out2_raw} ] && gzip -f ${out2_raw}
+        fi
     else
-        extract_kraken_reads.py \\
-            -k ${kraken_output} \\
-            -s ${r1} \\
-            -t ${taxid} \\
-            -o ${out_single_raw} \\
-            -r ${report} \\
-            --include-children \\
-            --fastq-output
-        [ -f ${out_single_raw} ] || echo -n | gzip > ${out_single_gz}
-        [ -f ${out_single_raw} ] && gzip -f ${out_single_raw}
+        n_reads=\$(zcat -f ${r1} | wc -l)
+        if [ "\$n_reads" -eq 0 ]; then
+            echo -n | gzip > ${out_single_gz}
+        else
+            extract_kraken_reads.py \\
+                -k ${kraken_output} \\
+                -s ${r1} \\
+                -t ${taxid} \\
+                -o ${out_single_raw} \\
+                -r ${report} \\
+                --include-children \\
+                --fastq-output
+            [ -f ${out_single_raw} ] || echo -n | gzip > ${out_single_gz}
+            [ -f ${out_single_raw} ] && gzip -f ${out_single_raw}
+        fi
     fi
     """
 
