@@ -70,8 +70,11 @@ process MERGE_CGMLST_BACKGROUND {
 
     new_alleles = pd.concat(new_frames, ignore_index=True)
     # Keep only columns that are present in all files (intersection)
-    common_cols = set.intersection(*(set(df.columns) for df in new_frames))
-    new_alleles = new_alleles[sorted(common_cols)]
+    common_cols = sorted(set.intersection(*(set(df.columns) for df in new_frames)))
+    # Ensure FILE is the first column (expected by downstream tools)
+    if 'FILE' in common_cols:
+        common_cols = ['FILE'] + [c for c in common_cols if c != 'FILE']
+    new_alleles = new_alleles[common_cols]
 
     # Save merged new-only matrix
     new_alleles.to_csv(args.output_new_alleles, sep='\t', index=False)
@@ -84,7 +87,7 @@ process MERGE_CGMLST_BACKGROUND {
         if 'FILE' not in bg.columns:
             raise ValueError("Background alleles file is missing the FILE column")
         # Align columns to the new-alleles schema, filling missing loci with 0
-        bg = bg.set_index('FILE').reindex(columns=combined.columns.drop('FILE'), fill_value='0')
+        bg = bg.set_index('FILE').reindex(columns=combined.columns[1:], fill_value='0')
         bg = bg.reset_index()
         bg = bg.fillna('0')
         # Ensure column order matches combined
