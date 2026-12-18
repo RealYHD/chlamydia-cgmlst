@@ -26,7 +26,7 @@ process MERGE_CGMLST_BACKGROUND {
     def min_loci = params.background_min_loci_called ? "--min-loci-called ${params.background_min_loci_called}" : ''
 
     """
-    python3 <<'PY'
+    cat > merge_cgmlst.py <<'PY'
     import sys, argparse, os
     import pandas as pd
 
@@ -111,7 +111,9 @@ process MERGE_CGMLST_BACKGROUND {
         metadata = pd.concat([metadata, fill], ignore_index=True)
 
     metadata.to_csv(args.output_metadata, sep='\t', index=False)
-    PY \
+    PY
+
+    python3 merge_cgmlst.py \
         --new-alleles ${new_alleles} \
         ${has_bg_alleles} \
         ${has_fg_meta} \
