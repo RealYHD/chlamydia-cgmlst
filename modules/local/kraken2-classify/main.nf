@@ -44,6 +44,20 @@ process KRAKEN2_CLASSIFY {
         --unclassified-out ${prefix}.unclassified#.fastq.gz \\
         ${paired_arg} \\
         ${reads_arg}
+
+    # Kraken2 does not create classified/unclassified files when the input
+    # contains zero reads (e.g. an empty or fully-filtered sample). The
+    # downstream processes expect these files to exist, so create empty gzip
+    # placeholders when they are missing.
+    if [ "${meta.single_end}" == "true" ]; then
+        [ -f ${prefix}.classified.fastq.gz ]   || echo -n | gzip > ${prefix}.classified.fastq.gz
+        [ -f ${prefix}.unclassified.fastq.gz ] || echo -n | gzip > ${prefix}.unclassified.fastq.gz
+    else
+        [ -f ${prefix}.classified_1.fastq.gz ]   || echo -n | gzip > ${prefix}.classified_1.fastq.gz
+        [ -f ${prefix}.classified_2.fastq.gz ]   || echo -n | gzip > ${prefix}.classified_2.fastq.gz
+        [ -f ${prefix}.unclassified_1.fastq.gz ] || echo -n | gzip > ${prefix}.unclassified_1.fastq.gz
+        [ -f ${prefix}.unclassified_2.fastq.gz ] || echo -n | gzip > ${prefix}.unclassified_2.fastq.gz
+    fi
     """
 
     stub:

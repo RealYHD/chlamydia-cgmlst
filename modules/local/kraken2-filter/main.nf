@@ -58,8 +58,13 @@ process KRAKEN2_FILTER {
             -r ${report} \\
             --include-children \\
             --fastq-output
-        gzip -f ${out1_raw}
-        gzip -f ${out2_raw}
+        # If the input had zero Chlamydiales reads, extract_kraken_reads.py
+        # leaves the output files absent. Create empty gzip placeholders so
+        # downstream processes receive a valid (but empty) FASTQ pair.
+        [ -f ${out1_raw} ] || echo -n | gzip > ${out1_gz}
+        [ -f ${out2_raw} ] || echo -n | gzip > ${out2_gz}
+        [ -f ${out1_raw} ] && gzip -f ${out1_raw}
+        [ -f ${out2_raw} ] && gzip -f ${out2_raw}
     else
         extract_kraken_reads.py \\
             -k ${kraken_output} \\
@@ -69,7 +74,8 @@ process KRAKEN2_FILTER {
             -r ${report} \\
             --include-children \\
             --fastq-output
-        gzip -f ${out_single_raw}
+        [ -f ${out_single_raw} ] || echo -n | gzip > ${out_single_gz}
+        [ -f ${out_single_raw} ] && gzip -f ${out_single_raw}
     fi
     """
 
